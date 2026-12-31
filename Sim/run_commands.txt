@@ -1,0 +1,29 @@
+# how the waveforms in the report were made, run from this folder
+# RTL files are in ../RTL ; needs iverilog, python3 with vcdvcd and matplotlib
+
+# 1. compile and run the three testbenches (the .vcd and .vvp dumps are kept here)
+iverilog -o game_fsm_tb.vvp -s game_fsm_tb game_fsm_tb.v ../RTL/game_fsm.v
+vvp game_fsm_tb.vvp
+iverilog -o item_collect_tb.vvp -s item_collect_tb item_collect_tb.v ../RTL/item_collect.v
+vvp item_collect_tb.vvp
+iverilog -o slime_tb.vvp -s slime_tb slime_tb.v ../RTL/slime.v
+vvp slime_tb.vvp
+
+# 2. vcd -> csv, signal names are the full hierarchical names in the VCD
+python vcd2csv.py game_fsm_tb.vcd csv/game_fsm_tb.csv game_fsm_tb.vga_clk game_fsm_tb.sys_rst_n game_fsm_tb.key_any game_fsm_tb.screen_state[2:0] game_fsm_tb.map_on game_fsm_tb.map_select game_fsm_tb.obj_select[2:0] game_fsm_tb.all_collected game_fsm_tb.slime_caught
+python vcd2csv.py item_collect_tb.vcd csv/item_collect_tb.csv item_collect_tb.vga_clk item_collect_tb.sys_rst_n item_collect_tb.map_on item_collect_tb.screen_state[2:0] item_collect_tb.player_x[9:0] item_collect_tb.player_y[9:0] item_collect_tb.u_item_collect.collected_D0 item_collect_tb.u_item_collect.collected_D1 item_collect_tb.u_item_collect.collected_D2 item_collect_tb.all_collected item_collect_tb.diamond_bit
+python vcd2csv.py slime_tb.vcd csv/slime_tb.csv slime_tb.vga_clk slime_tb.sys_rst_n slime_tb.map_on slime_tb.screen_state[2:0] slime_tb.u_slime.cnt[22:0] slime_tb.u_slime.slime_x[9:0] slime_tb.u_slime.slime_y[9:0] slime_tb.u_slime.prefer_x slime_tb.u_slime.can_move_x slime_tb.u_slime.can_move_y slime_tb.slime_caught
+
+# 3. csv -> figures (fig7 / fig8 / fig9 used in the report)
+python plot_waveforms.py
+
+# other module testbenches, same pattern:
+iverilog -o pll_tb.vvp -s pll_tb pll_tb.v ../RTL/pll.v ; vvp pll_tb.vvp
+iverilog -o vga_ctrl_tb.vvp -s vga_ctrl_tb vga_ctrl_tb.v ../RTL/vga_ctrl.v ; vvp vga_ctrl_tb.vvp
+iverilog -o key_ctrl_tb.vvp -s key_ctrl_tb key_ctrl_tb.v ../RTL/key_ctrl.v ; vvp key_ctrl_tb.vvp
+iverilog -o maze_maps_tb.vvp -s maze_maps_tb maze_maps_tb.v ../RTL/maze_maps.v ; vvp maze_maps_tb.vvp
+iverilog -o player_ctrl_tb.vvp -s player_ctrl_tb player_ctrl_tb.v ../RTL/player_ctrl.v ; vvp player_ctrl_tb.vvp
+iverilog -o color_renderer_tb.vvp -s color_renderer_tb color_renderer_tb.v ../RTL/color_renderer.v ; vvp color_renderer_tb.vvp
+iverilog -o Top_tb.vvp -s Top_tb Top_tb.v ../RTL/*.v ; vvp Top_tb.vvp
+
+# GTKWave was only used to look at the dumps while debugging.
