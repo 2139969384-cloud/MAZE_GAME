@@ -1,0 +1,680 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>32×32 Pixel Art and Hardware Bitmap Editor</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            touch-action: manipulation;
+        }
+        /* Transparent Checkerboard Background */
+        .checkerboard {
+            background-color: #ffffff;
+            background-image: linear-gradient(45deg, #f1f5f9 25%, transparent 25%),
+                    linear-gradient(-45deg, #f1f5f9 25%, transparent 25%),
+                    linear-gradient(45deg, transparent 75%, #f1f5f9 75%),
+                    linear-gradient(-45deg, transparent 75%, #f1f5f9 75%);
+            background-size: 16px 16px;
+            background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+        }
+        /* Disable Drag Selection */
+        .no-select {
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        /* Fixed 32×32 Grid Layout */
+        .grid-32x32 {
+            display: grid;
+            grid-template-columns: repeat(32, minmax(0, 1fr));
+            grid-template-rows: repeat(32, minmax(0, 1fr));
+        }
+        /* Top 32-Column Ruler */
+        .ruler-cols {
+            display: grid;
+            grid-template-columns: repeat(32, minmax(0, 1fr));
+        }
+        /* Left 32-Row Ruler */
+        .ruler-rows {
+            display: grid;
+            grid-template-rows: repeat(32, minmax(0, 1fr));
+        }
+        /* Thin Cell Borders */
+        .cell-border {
+            box-shadow: inset 0 0 0 0.5px rgba(148, 163, 184, 0.45);
+        }
+        /* Hover Highlight Feedback */
+        .cell:hover {
+            box-shadow: inset 0 0 0 2px #4f46e5 !important;
+            z-index: 10;
+        }
+        /* Ruler Highlight */
+        .ruler-active {
+            color: #818cf8 !important;
+            font-weight: 700;
+            background-color: rgba(99, 102, 241, 0.15);
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col justify-between no-select">
+
+    <header class="bg-slate-800 border-b border-slate-700 px-4 py-3 sticky top-0 z-30 shadow-md">
+        <div class="max-w-6xl mx-auto flex flex-wrap justify-between items-center gap-3">
+
+            <div class="flex items-center gap-3">
+                <div class="bg-indigo-600 p-2 rounded-lg text-white shadow-inner">
+                    <i class="fa-solid fa-table-cells-large text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold bg-gradient-to-r from-indigo-400 via-sky-400 to-emerald-400 bg-clip-text text-transparent">
+                        32×32 Pixel and Bitmap Workspace
+                    </h1>
+                    <p class="text-[11px] text-slate-400 hidden sm:block">32 Rows × 32 Cols (1024 cells) · Supports Verilog 32'b hardware array export</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 flex-wrap">
+                <button id="undoBtn" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 disabled:opacity-40 disabled:hover:bg-slate-700 rounded-lg text-sm font-medium transition flex items-center gap-1.5" title="Undo (Ctrl+Z)">
+                    <i class="fa-solid fa-rotate-left"></i>
+                    Undo
+                </button>
+                <button id="redoBtn" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 disabled:opacity-40 disabled:hover:bg-slate-700 rounded-lg text-sm font-medium transition flex items-center gap-1.5" title="Redo (Ctrl+Y)">
+                    <i class="fa-solid fa-rotate-right"></i>
+                    Redo
+                </button>
+                <div class="h-5 w-[1px] bg-slate-700 mx-1"></div>
+                <button id="verilogBtn" class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 rounded-lg text-sm font-semibold transition flex items-center gap-1.5 shadow-lg shadow-emerald-600/20">
+                    <i class="fa-solid fa-microchip"></i>
+                    Export Verilog (32'b)
+                </button>
+                <button id="exportPngBtn" class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 rounded-lg text-sm font-semibold transition flex items-center gap-1.5 shadow-lg shadow-indigo-600/20">
+                    <i class="fa-solid fa-image"></i>
+                    Export PNG
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl w-full mx-auto p-4 flex-1 flex flex-col lg:flex-row gap-6 items-center lg:items-start justify-center">
+
+        <div class="flex flex-col items-center gap-3">
+
+            <div class="w-full flex justify-between items-center bg-slate-800/90 px-4 py-2 rounded-xl border border-slate-700 text-xs sm:text-sm">
+                <div class="flex items-center gap-2">
+                    Pointer Coordinates:
+                    Row: -- , Col: --
+                </div>
+                <div class="text-xs font-mono text-slate-400">
+                    32 Rows × 32 Cols
+                </div>
+            </div>
+
+            <div class="p-3 sm:p-4 bg-slate-800 rounded-2xl shadow-2xl border border-slate-700">
+                <div class="grid grid-cols-[26px_1fr] grid-rows-[24px_1fr] gap-1">
+
+                    <div class="flex items-center justify-center text-[10px] font-mono text-slate-500">
+                        R\C
+                    </div>
+
+                    <div id="colRuler" class="ruler-cols text-[10px] font-mono text-slate-400 items-center text-center">
+                    </div>
+
+                    <div id="rowRuler" class="ruler-rows text-[10px] font-mono text-slate-400 items-center text-right pr-1.5">
+                    </div>
+
+                    <div id="gridContainer" class="checkerboard grid-32x32 w-[320px] h-[320px] sm:w-[416px] sm:h-[416px] md:w-[512px] md:h-[512px] rounded overflow-hidden cursor-crosshair border-2 border-slate-600 shadow-inner">
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-center gap-4 bg-slate-800 px-4 py-2 rounded-xl border border-slate-700 text-xs sm:text-sm">
+                <label class="flex items-center gap-2 cursor-pointer hover:text-indigo-400 transition">
+                    <input type="checkbox" id="toggleGrid" checked>
+                    Show Grid Lines
+                </label>
+                <div class="h-4 w-[1px] bg-slate-700"></div>
+                <label class="flex items-center gap-2 cursor-pointer hover:text-indigo-400 transition">
+                    <input type="checkbox" id="toggleRuler" checked>
+                    Show Row and Column Rulers
+                </label>
+                <div class="h-4 w-[1px] bg-slate-700"></div>
+                <button id="clearBtn" class="text-rose-400 hover:text-rose-300 transition flex items-center gap-1.5 font-medium">
+                    <i class="fa-solid fa-trash-can"></i>
+                    Clear Canvas
+                </button>
+            </div>
+        </div>
+
+        <div class="w-full lg:w-80 flex flex-col gap-4">
+
+            <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 shadow-lg">
+                <h2 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Drawing Tools</h2>
+                <div class="grid grid-cols-4 gap-2">
+                    <button id="toolPencil" class="tool-btn p-2.5 bg-slate-700 hover:bg-slate-600 rounded-lg flex flex-col items-center gap-1.5 border-2 border-indigo-500 transition" title="Pencil (P)">
+                        <i class="fa-solid fa-pencil text-base"></i>
+                        Pencil
+                    </button>
+                    <button id="toolBucket" class="tool-btn p-2.5 bg-slate-700 hover:bg-slate-600 rounded-lg flex flex-col items-center gap-1.5 border-2 border-transparent transition" title="Paint Bucket (B)">
+                        <i class="fa-solid fa-fill-drip text-base"></i>
+                        Paint Bucket
+                    </button>
+                    <button id="toolEyedropper" class="tool-btn p-2.5 bg-slate-700 hover:bg-slate-600 rounded-lg flex flex-col items-center gap-1.5 border-2 border-transparent transition" title="Eyedropper (I)">
+                        <i class="fa-solid fa-eye-dropper text-base"></i>
+                        Eyedropper
+                    </button>
+                    <button id="toolEraser" class="tool-btn p-2.5 bg-slate-700 hover:bg-slate-600 rounded-lg flex flex-col items-center gap-1.5 border-2 border-transparent transition" title="Eraser (E)">
+                        <i class="fa-solid fa-eraser text-base"></i>
+                        Eraser
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 shadow-lg flex flex-col gap-3.5">
+                <div class="flex justify-between items-center">
+                    <h2 class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Color Selection</h2>
+                    <div class="flex items-center gap-2 bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-700">
+                        <span id="hexLabel">#000000</span>
+                        <div class="relative w-6 h-6 rounded-full overflow-hidden border border-slate-500 shadow">
+                            <input type="color" id="customColor" value="#000000" class="absolute -top-2 -left-2 w-10 h-10 cursor-pointer border-0">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-6 gap-2" id="palette">
+                </div>
+            </div>
+
+            <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 shadow-lg flex flex-col gap-2.5">
+                <h2 class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Quick Actions</h2>
+                <div class="grid grid-cols-2 gap-2 text-xs">
+                    <button id="fillBorderBtn" class="py-2 px-3 bg-slate-700 hover:bg-slate-600 rounded-lg transition flex items-center justify-center gap-1.5">
+                        <i class="fa-regular fa-square text-indigo-400"></i>
+                        Fill Outer Border
+                    </button>
+                    <button id="invertBtn" class="py-2 px-3 bg-slate-700 hover:bg-slate-600 rounded-lg transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-circle-half-stroke text-emerald-400"></i>
+                        Invert Black and White (0/1)
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-slate-800/60 p-3.5 rounded-xl border border-slate-700/60 text-xs text-slate-400 space-y-1.5">
+                <p class="font-medium text-slate-300"><i class="fa-regular fa-lightbulb text-amber-400 mr-1"></i> Instructions：</p>
+                <p>• The canvas is fixed at <b>32 rows (Row 0~31) × 32 columns (Col 0~31)</b>，the rulers are highlighted accordingly on hover.。</p>
+                <p>• Clicking <b>Export Verilog (32'b)</b> generates 32 rows 32'b... bitmap data for FPGA。</p>
+                <p>• Shortcuts：<kbd class="px-1 bg-slate-700 rounded text-slate-200">P</kbd> Pencil / <kbd class="px-1 bg-slate-700 rounded text-slate-200">B</kbd> Paint Bucket / <kbd class="px-1 bg-slate-700 rounded text-slate-200">I</kbd> Eyedropper / <kbd class="px-1 bg-slate-700 rounded text-slate-200">E</kbd> Eraser。</p>
+            </div>
+        </div>
+    </main>
+
+    <div id="verilogModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-slate-800 border border-slate-600 rounded-2xl max-w-xl w-full p-5 shadow-2xl flex flex-col gap-4">
+            <div class="flex justify-between items-center border-b border-slate-700 pb-3">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-microchip text-emerald-400 text-lg"></i>
+                    <h3 class="text-base sm:text-lg font-bold text-white">Verilog 32×32 Bitmap Data (32'b...)</h3>
+                </div>
+                <button id="closeModalBtn" class="text-slate-400 hover:text-white p-1">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-300">
+                in the order of <b>Row 0 ~ Row 31</b> Generated in the order of（1 indicates a filled cell/wall，0 indicates an empty cell/path，Most significant bit <code class="text-slate-200">bit[31]</code> corresponds to <code class="text-slate-200">Col 0</code>）：
+            </p>
+            <textarea id="verilogOutput" class="w-full h-72 bg-slate-900 border border-slate-700 rounded-lg p-3 text-sm font-mono text-slate-100 resize-y"></textarea>
+            <div class="flex justify-end items-center gap-3">
+                <span id="copyStatus" class="hidden text-emerald-400 text-sm"><i class="fa-solid fa-check mr-1"></i>Copied to clipboard!！</span>
+                <button id="copyVerilogBtn" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold rounded-lg transition flex items-center gap-2">
+                    <i class="fa-regular fa-copy"></i>
+                    Copy Code
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <footer class="bg-slate-800/40 border-t border-slate-800 py-3 text-center text-xs text-slate-500">
+        32rows × 32columns Interactive Pixel Art and Hardware Bitmap Generator © 2026
+    </footer>
+
+    <canvas id="exportCanvas" width="512" height="512" class="hidden"></canvas>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const ROWS = 32;
+            const COLS = 32;
+            const TOTAL_CELLS = ROWS * COLS; // 1024 cells
+            const DEFAULT_COLOR = '#000000';
+            const ERASE_COLOR = 'transparent';
+            const PRESET_COLORS = [
+                '#000000', '#ffffff', '#64748b', '#ef4444', '#f97316', '#f59e0b',
+                '#84cc16', '#10b981', '#06b6d4', '#3b82f6', '#6366f1', '#a855f7',
+                '#ec4899', '#f43f5e', '#78350f', '#fde047', '#6ee7b7', '#93c5fd'
+            ];
+            // Application State
+            let currentColor = DEFAULT_COLOR;
+            let currentTool = 'pencil'; // 'pencil' | 'bucket' | 'eyedropper' | 'eraser'
+            let isMouseDown = false;
+            let gridState = Array(TOTAL_CELLS).fill(ERASE_COLOR);
+            // History Stack
+            let history = [ [...gridState] ];
+            let historyIndex = 0;
+            // DOM Element References
+            const gridContainer = document.getElementById('gridContainer');
+            const colRuler = document.getElementById('colRuler');
+            const rowRuler = document.getElementById('rowRuler');
+            const coordDisplay = document.querySelector('.flex.items-center.gap-2 > div:nth-child(2)');
+            const toggleGrid = document.getElementById('toggleGrid');
+            const toggleRuler = document.getElementById('toggleRuler');
+            const paletteContainer = document.getElementById('palette');
+            const customColorInput = document.getElementById('customColor');
+            const hexLabel = document.getElementById('hexLabel');
+            const clearBtn = document.getElementById('clearBtn');
+            const undoBtn = document.getElementById('undoBtn');
+            const redoBtn = document.getElementById('redoBtn');
+            const exportPngBtn = document.getElementById('exportPngBtn');
+            // Tool Buttons
+            const toolPencil = document.getElementById('toolPencil');
+            const toolBucket = document.getElementById('toolBucket');
+            const toolEyedropper = document.getElementById('toolEyedropper');
+            const toolEraser = document.getElementById('toolEraser');
+            // Quick Action Buttons
+            const fillBorderBtn = document.getElementById('fillBorderBtn');
+            const invertBtn = document.getElementById('invertBtn');
+            // Verilog Verilog Modal Elements
+            const verilogBtn = document.getElementById('verilogBtn');
+            const verilogModal = document.getElementById('verilogModal');
+            const closeModalBtn = document.getElementById('closeModalBtn');
+            const verilogOutput = document.getElementById('verilogOutput');
+            const copyVerilogBtn = document.getElementById('copyVerilogBtn');
+            const copyStatus = document.getElementById('copyStatus');
+            // --- 1. Initialize Rulers and 32×32 Grid ---
+            function initRulersAndGrid() {
+                // topcolumn ruler (0 ~ 31)
+                colRuler.innerHTML = '';
+                for (let c = 0; c < COLS; c++) {
+                    const span = document.createElement('div');
+                    span.textContent = c;
+                    span.dataset.col = c;
+                    span.className = 'py-0.5 transition-colors';
+                    colRuler.appendChild(span);
+                }
+                // leftrow ruler (0 ~ 31)
+                rowRuler.innerHTML = '';
+                for (let r = 0; r < ROWS; r++) {
+                    const div = document.createElement('div');
+                    div.textContent = r;
+                    div.dataset.row = r;
+                    div.className = 'flex items-center justify-end pr-1 transition-colors';
+                    rowRuler.appendChild(div);
+                }
+                // 32rows × 32columns Grid Cells
+                const fragment = document.createDocumentFragment();
+                for (let i = 0; i < TOTAL_CELLS; i++) {
+                    const row = Math.floor(i / COLS);
+                    const col = i % COLS;
+                    const cell = document.createElement('div');
+                    cell.dataset.index = i;
+                    cell.dataset.row = row;
+                    cell.dataset.col = col;
+                    cell.className = 'cell w-full h-full cell-border transition-colors duration-75';
+                    fragment.appendChild(cell);
+                }
+                gridContainer.innerHTML = '';
+                gridContainer.appendChild(fragment);
+                updateGridDisplay();
+            }
+            // --- 2. Initialize Color Palette ---
+            function initPalette() {
+                paletteContainer.innerHTML = '';
+                PRESET_COLORS.forEach(color => {
+                    const btn = document.createElement('button');
+                    btn.className = 'w-7 h-7 rounded-full border-2 border-slate-700 hover:scale-110 transition-transform shadow-sm focus:outline-none';
+                    btn.style.backgroundColor = color;
+                    if (color === '#ffffff') btn.classList.add('border-slate-400');
+                    btn.addEventListener('click', () => {
+                        selectColor(color);
+                        if (currentTool === 'eraser' || currentTool === 'eyedropper') {
+                            setTool('pencil');
+                        }
+                    });
+                    paletteContainer.appendChild(btn);
+                });
+            }
+            // --- 3. Update View and Highlight Rulers ---
+            function updateGridDisplay() {
+                const cells = gridContainer.children;
+                const showBorder = toggleGrid.checked;
+                for (let i = 0; i < TOTAL_CELLS; i++) {
+                    const cell = cells[i];
+                    const color = gridState[i];
+                    cell.style.backgroundColor = color === ERASE_COLOR ? 'transparent' : color;
+                    cell.classList.toggle('cell-border', showBorder);
+                }
+            }
+            function highlightRulers(row, col) {
+                Array.from(rowRuler.children).forEach((el, idx) => {
+                    el.classList.toggle('ruler-active', idx === row);
+                });
+                Array.from(colRuler.children).forEach((el, idx) => {
+                    el.classList.toggle('ruler-active', idx === col);
+                });
+            }
+            function selectColor(hex) {
+                currentColor = hex;
+                customColorInput.value = hex;
+                hexLabel.textContent = hex.toUpperCase();
+            }
+            function setTool(tool) {
+                currentTool = tool;
+                [toolPencil, toolBucket, toolEyedropper, toolEraser].forEach(btn => {
+                    btn.classList.remove('border-indigo-500');
+                    btn.classList.add('border-transparent');
+                });
+                const map = {
+                    pencil: toolPencil,
+                    bucket: toolBucket,
+                    eyedropper: toolEyedropper,
+                    eraser: toolEraser
+                };
+                if (map[tool]) {
+                    map[tool].classList.replace('border-transparent', 'border-indigo-500');
+                }
+            }
+            // --- 4. History (Undo / Redo) ---
+            function pushHistory() {
+                if (historyIndex < history.length - 1) {
+                    history = history.slice(0, historyIndex + 1);
+                }
+                history.push([...gridState]);
+                if (history.length > 50) {
+                    history.shift();
+                } else {
+                    historyIndex++;
+                }
+                updateHistoryButtons();
+            }
+            function undo() {
+                if (historyIndex > 0) {
+                    historyIndex--;
+                    gridState = [...history[historyIndex]];
+                    updateGridDisplay();
+                    updateHistoryButtons();
+                }
+            }
+            function redo() {
+                if (historyIndex < history.length - 1) {
+                    historyIndex++;
+                    gridState = [...history[historyIndex]];
+                    updateGridDisplay();
+                    updateHistoryButtons();
+                }
+            }
+            function updateHistoryButtons() {
+                undoBtn.disabled = historyIndex <= 0;
+                redoBtn.disabled = historyIndex >= history.length - 1;
+            }
+            // --- 5. Core Drawing Algorithm ---
+            function paintCell(index) {
+                const targetColor = currentTool === 'eraser' ? ERASE_COLOR : currentColor;
+                if (gridState[index] !== targetColor) {
+                    gridState[index] = targetColor;
+                    gridContainer.children[index].style.backgroundColor = targetColor === ERASE_COLOR ? 'transparent' : targetColor;
+                    return true;
+                }
+                return false;
+            }
+            // Paint Bucket Flood Fill (BFS)
+            function floodFill(startIndex) {
+                const targetColor = gridState[startIndex];
+                const fillColor = currentTool === 'eraser' ? ERASE_COLOR : currentColor;
+                if (targetColor === fillColor) return;
+                const queue = [startIndex];
+                const visited = new Uint8Array(TOTAL_CELLS);
+                visited[startIndex] = 1;
+                let changed = false;
+                while (queue.length > 0) {
+                    const idx = queue.shift();
+                    if (gridState[idx] === targetColor) {
+                        gridState[idx] = fillColor;
+                        changed = true;
+                        const row = Math.floor(idx / COLS);
+                        const col = idx % COLS;
+                        const neighbors = [];
+                        if (row > 0) neighbors.push(idx - COLS);
+                        if (row < ROWS - 1) neighbors.push(idx + COLS);
+                        if (col > 0) neighbors.push(idx - 1);
+                        if (col < COLS - 1) neighbors.push(idx + 1);
+                        for (const n of neighbors) {
+                            if (!visited[n] && gridState[n] === targetColor) {
+                                visited[n] = 1;
+                                queue.push(n);
+                            }
+                        }
+                    }
+                }
+                if (changed) {
+                    updateGridDisplay();
+                    pushHistory();
+                }
+            }
+            // Eyedropper
+            function pickColor(index) {
+                const picked = gridState[index];
+                if (picked !== ERASE_COLOR) {
+                    selectColor(picked);
+                    setTool('pencil');
+                }
+            }
+            // --- 6. Event Listeners ---
+            let stateChangedInDrag = false;
+            function handleCellAction(index) {
+                if (currentTool === 'bucket') {
+                    floodFill(index);
+                } else if (currentTool === 'eyedropper') {
+                    pickColor(index);
+                } else {
+                    if (paintCell(index)) {
+                        stateChangedInDrag = true;
+                    }
+                }
+            }
+            // Synchronize Coordinate and Ruler Highlights
+            gridContainer.addEventListener('mouseover', (e) => {
+                const cell = e.target.closest('.cell');
+                if (cell) {
+                    const r = parseInt(cell.dataset.row);
+                    const c = parseInt(cell.dataset.col);
+                    coordDisplay.textContent = `Row: ${String(r).padStart(2, '0')} , Col: ${String(c).padStart(2, '0')}`;
+                    highlightRulers(r, c);
+                }
+            });
+            gridContainer.addEventListener('mouseleave', () => {
+                coordDisplay.textContent = 'Row: -- , Col: --';
+                highlightRulers(-1, -1);
+            });
+            // Mouse Drawing
+            gridContainer.addEventListener('mousedown', (e) => {
+                if (e.button !== 0) return;
+                const cell = e.target.closest('.cell');
+                if (!cell) return;
+                isMouseDown = true;
+                stateChangedInDrag = false;
+                handleCellAction(parseInt(cell.dataset.index));
+            });
+            gridContainer.addEventListener('mousemove', (e) => {
+                if (!isMouseDown || currentTool === 'bucket' || currentTool === 'eyedropper') return;
+                const cell = e.target.closest('.cell');
+                if (!cell) return;
+                handleCellAction(parseInt(cell.dataset.index));
+            });
+            window.addEventListener('mouseup', () => {
+                if (isMouseDown) {
+                    isMouseDown = false;
+                    if (stateChangedInDrag) {
+                        pushHistory();
+                    }
+                }
+            });
+            // Touchscreen Drawing Support
+            gridContainer.addEventListener('touchstart', (e) => {
+                const touch = e.touches[0];
+                const target = document.elementFromPoint(touch.clientX, touch.clientY);
+                const cell = target ? target.closest('.cell') : null;
+                if (!cell) return;
+                isMouseDown = true;
+                stateChangedInDrag = false;
+                const r = parseInt(cell.dataset.row);
+                const c = parseInt(cell.dataset.col);
+                coordDisplay.textContent = `Row: ${String(r).padStart(2, '0')} , Col: ${String(c).padStart(2, '0')}`;
+                highlightRulers(r, c);
+                handleCellAction(parseInt(cell.dataset.index));
+                e.preventDefault();
+            }, { passive: false });
+            gridContainer.addEventListener('touchmove', (e) => {
+                if (!isMouseDown || currentTool === 'bucket' || currentTool === 'eyedropper') return;
+                const touch = e.touches[0];
+                const target = document.elementFromPoint(touch.clientX, touch.clientY);
+                const cell = target ? target.closest('.cell') : null;
+                if (cell) {
+                    const r = parseInt(cell.dataset.row);
+                    const c = parseInt(cell.dataset.col);
+                    coordDisplay.textContent = `Row: ${String(r).padStart(2, '0')} , Col: ${String(c).padStart(2, '0')}`;
+                    highlightRulers(r, c);
+                    handleCellAction(parseInt(cell.dataset.index));
+                }
+                e.preventDefault();
+            }, { passive: false });
+            gridContainer.addEventListener('touchend', () => {
+                if (isMouseDown) {
+                    isMouseDown = false;
+                    highlightRulers(-1, -1);
+                    if (stateChangedInDrag) {
+                        pushHistory();
+                    }
+                }
+            });
+            // Tool and Settings Controls
+            customColorInput.addEventListener('input', (e) => {
+                selectColor(e.target.value);
+                if (currentTool === 'eraser' || currentTool === 'eyedropper') setTool('pencil');
+            });
+            toolPencil.addEventListener('click', () => setTool('pencil'));
+            toolBucket.addEventListener('click', () => setTool('bucket'));
+            toolEyedropper.addEventListener('click', () => setTool('eyedropper'));
+            toolEraser.addEventListener('click', () => setTool('eraser'));
+            toggleGrid.addEventListener('change', updateGridDisplay);
+            toggleRuler.addEventListener('change', () => {
+                const show = toggleRuler.checked;
+                colRuler.classList.toggle('invisible', !show);
+                rowRuler.classList.toggle('invisible', !show);
+            });
+            clearBtn.addEventListener('click', () => {
+                if (gridState.every(c => c === ERASE_COLOR)) return;
+                gridState.fill(ERASE_COLOR);
+                updateGridDisplay();
+                pushHistory();
+            });
+            undoBtn.addEventListener('click', undo);
+            redoBtn.addEventListener('click', redo);
+            // Quick Action: Fill Outer Border
+            fillBorderBtn.addEventListener('click', () => {
+                for (let r = 0; r < ROWS; r++) {
+                    for (let c = 0; c < COLS; c++) {
+                        if (r === 0 || r === ROWS - 1 || c === 0 || c === COLS - 1) {
+                            gridState[r * COLS + c] = currentColor;
+                        }
+                    }
+                }
+                updateGridDisplay();
+                pushHistory();
+            });
+            // Quick Action: Invert Black and White
+            invertBtn.addEventListener('click', () => {
+                for (let i = 0; i < TOTAL_CELLS; i++) {
+                    gridState[i] = (gridState[i] === ERASE_COLOR) ? currentColor : ERASE_COLOR;
+                }
+                updateGridDisplay();
+                pushHistory();
+            });
+            // Keyboard Shortcuts
+            window.addEventListener('keydown', (e) => {
+                if (verilogModal.classList.contains('flex')) return;
+                if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+                    e.shiftKey ? redo() : undo();
+                } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'y') {
+                    redo();
+                } else if (e.key.toLowerCase() === 'p') {
+                    setTool('pencil');
+                } else if (e.key.toLowerCase() === 'b') {
+                    setTool('bucket');
+                } else if (e.key.toLowerCase() === 'i') {
+                    setTool('eyedropper');
+                } else if (e.key.toLowerCase() === 'e') {
+                    setTool('eraser');
+                }
+            });
+            // --- 7. Export Verilog 32×32 Bitmap Data (32'b...) ---
+            verilogBtn.addEventListener('click', () => {
+                const lines = [];
+                lines.push('// 32rows x 32columns Pixel Bitmap Data (1 = filled cell/wall, 0 = empty cell/path)');
+                lines.push('reg [31:0] grid_rom [0:31];');
+                lines.push('initial begin');
+                for (let r = 0; r < ROWS; r++) {
+                    let rowBits = '';
+                    for (let c = 0; c < COLS; c++) {
+                        const val = gridState[r * COLS + c];
+                        rowBits += (val !== ERASE_COLOR) ? '1' : '0';
+                    }
+                    const rowIdx = String(r).padStart(2, ' ');
+                    lines.push(`    grid_rom[${rowIdx}] = 32'b${rowBits}; // Row ${r}`);
+                }
+                lines.push('end');
+                verilogOutput.value = lines.join('\n');
+                copyStatus.classList.add('hidden');
+                verilogModal.classList.remove('hidden');
+                verilogModal.classList.add('flex');
+            });
+            closeModalBtn.addEventListener('click', () => {
+                verilogModal.classList.add('hidden');
+                verilogModal.classList.remove('flex');
+            });
+            copyVerilogBtn.addEventListener('click', () => {
+                verilogOutput.select();
+                document.execCommand('copy');
+                copyStatus.classList.remove('hidden');
+                setTimeout(() => copyStatus.classList.add('hidden'), 2500);
+            });
+            // --- 8. Export High-Resolution PNG (512x512，per cell 16x16 pixel) ---
+            exportPngBtn.addEventListener('click', () => {
+                const canvas = document.getElementById('exportCanvas');
+                const ctx = canvas.getContext('2d');
+                const cellW = canvas.width / COLS;
+                const cellH = canvas.height / ROWS;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                for (let i = 0; i < TOTAL_CELLS; i++) {
+                    const color = gridState[i];
+                    if (color !== ERASE_COLOR) {
+                        const row = Math.floor(i / COLS);
+                        const col = i % COLS;
+                        ctx.fillStyle = color;
+                        ctx.fillRect(col * cellW, row * cellH, cellW, cellH);
+                    }
+                }
+                const link = document.createElement('a');
+                link.download = `pixel-grid-32x32-${Date.now()}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+            });
+            // Initialize and Start
+            initRulersAndGrid();
+            initPalette();
+            selectColor(DEFAULT_COLOR);
+            updateHistoryButtons();
+        });
+    </script>
+</body>
+</html>

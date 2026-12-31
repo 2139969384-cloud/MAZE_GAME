@@ -1,0 +1,386 @@
+$date
+	Sun Dec 27 14:10:47 2026
+$end
+$version
+	Icarus Verilog
+$end
+$timescale
+	1ns
+$end
+$scope module game_fsm_tb $end
+$var wire 3 ! screen_state [2:0] $end
+$var wire 3 " obj_select [2:0] $end
+$var wire 1 # map_select $end
+$var wire 1 $ map_on $end
+$var wire 1 % color_bit $end
+$var reg 1 & all_collected $end
+$var reg 1 ' diamond_bit $end
+$var reg 1 ( key_any $end
+$var reg 10 ) pix_x [9:0] $end
+$var reg 10 * pix_y [9:0] $end
+$var reg 10 + player_x [9:0] $end
+$var reg 10 , player_y [9:0] $end
+$var reg 1 - slime_bit $end
+$var reg 1 . slime_caught $end
+$var reg 1 / sys_rst_n $end
+$var reg 1 0 vga_clk $end
+$var reg 1 1 wall_bit $end
+$scope module u_game_fsm $end
+$var wire 1 & all_collected $end
+$var wire 1 ' diamond_bit $end
+$var wire 1 2 in_boy $end
+$var wire 1 3 in_fail $end
+$var wire 1 4 in_girl $end
+$var wire 1 5 in_player $end
+$var wire 1 6 in_restart $end
+$var wire 1 7 in_start $end
+$var wire 1 8 in_title $end
+$var wire 1 9 in_win $end
+$var wire 1 ( key_any $end
+$var wire 10 : pix_x [9:0] $end
+$var wire 10 ; pix_y [9:0] $end
+$var wire 10 < player_x [9:0] $end
+$var wire 10 = player_y [9:0] $end
+$var wire 1 - slime_bit $end
+$var wire 1 . slime_caught $end
+$var wire 1 / sys_rst_n $end
+$var wire 1 0 vga_clk $end
+$var wire 1 1 wall_bit $end
+$var wire 10 > win_row [9:0] $end
+$var wire 10 ? win_col [9:0] $end
+$var wire 10 @ title_row [9:0] $end
+$var wire 10 A title_col [9:0] $end
+$var wire 10 B start_row [9:0] $end
+$var wire 10 C start_col [9:0] $end
+$var wire 10 D restart_row [9:0] $end
+$var wire 10 E restart_col [9:0] $end
+$var wire 1 # map_select $end
+$var wire 10 F fail_row [9:0] $end
+$var wire 10 G fail_col [9:0] $end
+$var reg 5 H boy_col [4:0] $end
+$var reg 5 I boy_row [4:0] $end
+$var reg 1 % color_bit $end
+$var reg 5 J girl_col [4:0] $end
+$var reg 5 K girl_row [4:0] $end
+$var reg 1 $ map_on $end
+$var reg 3 L obj_select [2:0] $end
+$var reg 3 M screen_state [2:0] $end
+$upscope $end
+$upscope $end
+$enddefinitions $end
+#0
+$dumpvars
+b0 M
+b1 L
+b0 K
+b0 J
+b0 I
+b0 H
+b1101000000 G
+b1101001100 F
+b1111100000 E
+b1011010100 D
+b1111001000 C
+b1010100010 B
+b1110011000 A
+b1101101010 @
+b1100100000 ?
+b1101001100 >
+b0 =
+b0 <
+b0 ;
+b0 :
+09
+08
+07
+06
+15
+04
+03
+02
+01
+00
+0/
+0.
+0-
+b0 ,
+b0 +
+b0 *
+b0 )
+0(
+0'
+0&
+0%
+0$
+0#
+b1 "
+b0 !
+$end
+#5
+10
+#10
+00
+1/
+#15
+10
+#20
+00
+#25
+10
+#30
+00
+#35
+10
+#40
+00
+1(
+#45
+b10 "
+b10 L
+1$
+b1 !
+b1 M
+10
+#50
+00
+0(
+#55
+0$
+10
+#60
+00
+#65
+10
+#70
+00
+#75
+10
+#80
+00
+#85
+10
+#90
+00
+#95
+10
+#100
+00
+#105
+10
+#110
+b0 "
+b0 L
+05
+00
+b1000000 ,
+b1000000 =
+b1001100000 +
+b1001100000 <
+#115
+1$
+1#
+b10 !
+b10 M
+10
+#120
+00
+#125
+0$
+10
+#130
+00
+#135
+10
+#140
+00
+b110100000 ,
+b110100000 =
+#145
+10
+#150
+00
+#155
+10
+#160
+00
+#165
+10
+#170
+00
+1&
+#175
+b1 "
+b1 L
+0#
+b11 !
+b11 M
+10
+#180
+00
+#185
+10
+#190
+00
+#195
+10
+#200
+00
+1(
+#205
+b0 !
+b0 M
+10
+#210
+00
+0(
+#215
+10
+#220
+00
+#225
+10
+#230
+00
+#235
+10
+#240
+00
+1(
+#245
+b0 "
+b0 L
+1$
+b1 !
+b1 M
+10
+#250
+00
+0(
+#255
+0$
+10
+#260
+00
+#265
+10
+#270
+00
+#275
+10
+#280
+00
+b1000000 ,
+b1000000 =
+#285
+1$
+1#
+b10 !
+b10 M
+10
+#290
+00
+#295
+0$
+10
+#300
+00
+#305
+10
+#310
+b11 "
+b11 L
+15
+00
+0&
+1.
+b0 ,
+b0 =
+b0 +
+b0 <
+#315
+b1 "
+b1 L
+0#
+b100 !
+b100 M
+10
+#320
+00
+#325
+10
+#330
+00
+#335
+10
+#340
+00
+1(
+#345
+b0 !
+b0 M
+10
+#350
+00
+0(
+#355
+10
+#360
+00
+#365
+10
+#370
+00
+#375
+10
+#380
+1%
+18
+05
+00
+b101 @
+b1100111101 B
+b1111100111 >
+b1111100111 F
+b1101101111 D
+b10011011 *
+b10011011 ;
+b110 A
+b110110 C
+b1110001110 ?
+b1110101110 G
+b1001110 E
+b1101110 )
+b1101110 :
+#385
+10
+#390
+15
+08
+0%
+00
+b1101101010 @
+b1010100010 B
+b1101001100 >
+b1101001100 F
+b1011010100 D
+b0 *
+b0 ;
+b1110011000 A
+b1111001000 C
+b1100100000 ?
+b1101000000 G
+b1111100000 E
+b0 )
+b0 :
+#395
+10
+#400
+00
+#405
+10
+#410
+00
+#415
+10
+#420
+00
